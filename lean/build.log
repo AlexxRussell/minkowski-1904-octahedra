@@ -1,0 +1,9 @@
+Lean (version 4.37.1, arm64-apple-darwin24.6.0, commit 6be762c4573d467cf3159beda61a8e74cc269a36, Release)
+[flags] -t0 -j2 -DwarningAsError=true
+[compile] Octa.Octahedron
+[compile] Octa.Face
+[compile] Octa.Volume
+[compile] Octa.Transfer
+[compile] Octa.StrictTransfer
+[compile] Octa.Residual
+[audit] Audit.lean

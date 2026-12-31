@@ -1,0 +1,520 @@
+\documentclass[11pt,reqno]{amsart}
+\usepackage[a4paper,left=26mm,right=26mm,top=28mm,bottom=28mm]{geometry}
+\usepackage{amsmath,amssymb,amsthm,booktabs,graphicx,microtype,xcolor}
+\definecolor{ink}{HTML}{173858}
+\definecolor{sea}{HTML}{086562}
+\usepackage[unicode,colorlinks=true,linkcolor=ink,citecolor=sea,urlcolor=sea,
+  pdftitle={Translative Packing Density, Discrete Obstructions, and Local Compensation for Regular Octahedra},
+  pdfauthor={Alexander J. D. Russell},
+  pdfsubject={Minkowski's 1904 octahedron packing problem: translative upper bound 18/19, discrete anticode bound, and rotated local compensation},
+  pdfkeywords={regular octahedron, translative packing density, Minkowski 1904, Hilbert 18, interval arithmetic, formal verification}]{hyperref}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+\numberwithin{equation}{section}
+
+\setlength{\parindent}{1.25em}
+\setlength{\emergencystretch}{2em}
+\raggedbottom
+
+\title[Packing Density and Compensation for Regular Octahedra]{Translative Packing Density, Discrete Obstructions, and Local Compensation for Regular Octahedra}
+\author[Alexander J. D. Russell]{Alexander J. D. Russell}
+\thanks{ORCID \href{https://orcid.org/0009-0005-1759-4460}{0009-0005-1759-4460}}
+\date{31 December 2026}
+\subjclass[2020]{52C17; 52C07, 52A40, 05B40}
+\keywords{regular octahedron, translative packing density, Minkowski's theorem, discrete anticode, interval arithmetic, Lean 4}
+
+\begin{document}
+
+\begin{abstract}
+In 1904 Minkowski proved that the densest lattice packing of congruent, parallel regular octahedra in $\mathbb{R}^3$ has density $18/19$, attained on the sublattice $x + 7y + 11z \equiv 0 \pmod{38}$ and its seven signed-permutation copies. Dropping the lattice assumption leads to three distinct questions: (1) whether non-lattice translates can exceed $18/19$, (2) whether independently rotated congruent copies can exceed $18/19$, and (3) whether any finite-index sublattice $\Lambda \subset \mathbb{Z}^3$ of index $D$ admits $k$ cosets with $D < 38k$ and pairwise $\ell_1$ separation at least $6$ across all lifts. Here we settle Parts~(1) and~(3) completely and establish local compensation theorems toward Part~(2), while explicitly leaving the global rotated density problem open. For Part~(1), we prove via an explicit orthant-charge allocation with edge transfers and shared axis credits that every centre set $X \subset \mathbb{R}^3$ with $\|p - q\|_1 \ge 6$ gives every strict Voronoi-type cell inside $\|x - p\|_1 < 9/2$ volume at least $38$, yielding upper cube density at most $18/19$ (sharp) together with the integer corollary $D \ge 38m^3 k$ and an exact classification of local charge equality. For Part~(3), a $38$-point double-ball anticode forces $D \ge 38k$ for all $\Lambda$ and $k$. For Part~(2), a radial-clamped divergence-field method establishes the local transfer inequality $(38 - V_0)_+ \le \sum_{i \in N_0} (V_i - 38)_+ / d_i$ under arbitrary orientations whenever the number of outsiders within distance $8$ of the cluster is at most $7$ (for assigned ties), or for strict cells whenever $m + k \le 17$, $m \le 8$, or $m + k = 18$ with $m \ge 10$ (with sharpened $15$-body and $18$-body cases).
+\end{abstract}
+
+\maketitle
+
+\section{Introduction}\label{sec:intro}
+
+At the 1904 International Congress of Mathematicians in Heidelberg, Hermann Minkowski introduced the general problem of densest lattice packings of parallel congruent convex bodies and solved it for the regular octahedron~\cite{Minkowski1904,Minkowski1907}. Scaling the octahedron to $K = \{x \in \mathbb{R}^3 : \|x\|_1 \le 3\}$ (of volume $36$), Minkowski showed that the maximum lattice packing density is $18/19$, attained by the index-$38$ lattice
+\[
+  \Lambda_0 = \{(x, y, z) \in \mathbb{Z}^3 : x + 7y + 11z \equiv 0 \pmod{38}\}
+\]
+and seven symmetric copies obtained by reversing the signs of $y$ or $z$ and exchanging $y$ and $z$. Every octahedron touches fourteen neighbours across its faces.
+
+In Hilbert's eighteenth problem~\cite{Hilbert1900}, the lattice assumption is dropped and one asks for the densest packings of congruent bodies such as spheres and regular tetrahedra; for regular octahedra, one asks separately for the optimal packing density under parallel translations and under arbitrary rigid motions. In the plane, Rogers~\cite{Rogers1951} proved that translates of any convex body never beat its densest lattice packing, but no general three-dimensional analogue is known. For regular octahedra, Betke and Henk~\cite{BetkeHenk2000} turned Minkowski's method into a general algorithm for polytopes, Torquato and Jiao~\cite{TorquatoJiao2009} conjectured that Minkowski's lattice remains optimal even with arbitrary rotations, Gravel, Elser, and Kallus~\cite{Gravel2011} established the first rigorous upper bound strictly below $1$ ($1 - 1.42 \cdot 10^{-12}$), and Dostert, Guzm\'an, de Oliveira Filho, and Vallentin~\cite{Dostert2017} reduced the translative upper bound to $0.972912750$.
+
+This paper treats the three-part formulation of Minkowski's octahedron problem:
+\begin{enumerate}
+  \item \emph{Translative packings (Part~1):} Can translates of one regular octahedron achieve upper density above $18/19$?
+  \item \emph{Arbitrarily rotated packings (Part~2):} Can congruent regular octahedra in arbitrary orientations achieve upper density above $18/19$?
+  \item \emph{Discrete period search (Part~3):} Are there a finite-index lattice $\Lambda \subset \mathbb{Z}^3$ of index $D$ and $k$ distinct cosets in $\mathbb{Z}^3 / \Lambda$ with $D < 38k$ such that all distinct integer lifts have $\ell_1$ distance at least $6$?
+\end{enumerate}
+
+\begin{theorem}[Main Results: Parts~1 and~3]\label{thm:main}
+Scale the regular octahedron to $K = \{x \in \mathbb{R}^3 : \|x\|_1 \le 3\}$ of volume $36$.
+\begin{enumerate}
+  \item[\textup{(1)}] \textbf{Translative upper bound and local equality.} Let $X \subset \mathbb{R}^3$ be any subset with $\|p - q\|_1 \ge 6$ for all distinct $p, q \in X$ (touching permitted). For each $p \in X$, the open region strictly closer to $p$ than to every other point of $X$ in the $\ell_1$ norm, clipped to $\|x - p\|_1 < 9/2$, has Lebesgue volume at least $38$. Consequently the upper cube density satisfies
+  \[
+    \limsup_{R \to \infty} \frac{\operatorname{vol}\bigl([-R, R]^3 \cap \bigcup_{p \in X} (p + K)\bigr)}{(2R)^3} \le \frac{18}{19},
+  \]
+  and this value is attained by $\Lambda_0 + K$. For every integer $m \ge 1$, every finite-index $\Lambda \subseteq \mathbb{Z}^3$ of index $D$, and any $k$ distinct cosets whose full lifts have pairwise $\ell_1$ distance at least $6m$, one has $D \ge 38m^3 k$. Equality of the strict clipped cell volume (or of the eight-prism allocated volume contained within it) at a centre $p$ forces the local contact set around $p$ (translated to $0$) to be one of the eight signed-permutation images of the fourteen shortest nonzero vectors of $\Lambda_0$, with every additional centre at $\ell_1$ distance at least $8$.
+  \item[\textup{(3)}] \textbf{Discrete obstruction.} For every finite-index subgroup $\Lambda \subset \mathbb{Z}^3$ of index $D$ and every finite subset $S \subset \mathbb{Z}^3 / \Lambda$ of cardinality $k$ such that any two distinct points $u, v \in \mathbb{Z}^3$ mapping into $S$ satisfy $\|u - v\|_1 \ge 6$, one has $D \ge 38k$.
+\end{enumerate}
+\end{theorem}
+
+\begin{theorem}[Partial Results Toward Part~2: Rotated Local Compensation]\label{thm:rot}
+Consider any finite family of congruent closed regular octahedra in $\mathbb{R}^3$ with pairwise disjoint interiors, circumradius $3$, centres $p_i$, and arbitrary orthogonal frames $Q_i \in O(3)$, with gauges $r_i(x) = \|Q_i^T(x - p_i)\|_1$. Fix a root $p_0 = 0$, and put $N_i = \{j \ne i : |p_i - p_j| \le 6\}$, $d_i = |N_i|$, $\mathcal{C} = \{0\} \cup N_0$, $\mathcal{K} = \{i \notin \mathcal{C} : \min_{j \in \mathcal{C}} |p_i - p_j| < 8\}$, $m = |\mathcal{C}|$, and $k = |\mathcal{K}|$.
+\begin{enumerate}
+  \item[\textup{(a)}] \emph{Assigned ties:} Let $V_i$ be the volumes assigned within $\{r_i < 9/2\}$ by any single measurable tie-breaking rule. Then
+  \begin{equation}\label{eq:transfer}
+    (38 - V_0)_+ \le \sum_{i \in N_0} \frac{(V_i - 38)_+}{d_i}
+  \end{equation}
+  holds for every degree $d_0$ whenever $k \le 7$, and more generally whenever $102.66 - 13.7k + (d_0 + k - 12)(V_0 - 36) \ge 0$.
+  \item[\textup{(b)}] \emph{Strict cells:} Let $V_i = \operatorname{vol}\{x : r_i(x) < 9/2,\ r_i(x) < r_j(x)\ \forall j \ne i\}$ (discarding positive-volume ties) and $\varepsilon_0 = V_0 - 36$. Then~\eqref{eq:transfer} holds whenever $m + k \le 17$, whenever $m \le 8$, and whenever $m + k = 18$ with $m \ge 10$. For $m = 9$ and $k \le 8$, one has
+  \[
+    V_0 + \sum_{i \in N_0} \frac{(V_i - 38)_+}{d_i} \ge 38 + \frac{3.68 + 10.17(8 - k)}{16};
+  \]
+  at $k = 6$ and $0 \le \varepsilon_0 < 2$, the sharper degree bound $14$ yields at least $38 + (28.02 - 1.5\varepsilon_0)/14 > 38 + 1251/700$.
+  \item[\textup{(c)}] \emph{Eighteen-site boundary:} Suppose $m = k = 9$, and put $\Delta_* = \max_{i \in N_0} d_i$, $R = 67/16$, $S_* = \sum_{i \in \mathcal{K}} \min(5, 1.1(|p_i| - 7)_+)$, $B_R^\#$ as in~\eqref{eq:BR}, and $H_* = \sum_{i \in N_0} b_i$ as in Table~\ref{tab:bonus}. Then for $0 \le \varepsilon_0 < 2$, the compensation inequality~\eqref{eq:transfer} holds whenever either: (i) there are exactly $18$ bodies in total (no additional bodies outside $\mathcal{C} \cup \mathcal{K}$) and
+  \[
+    B_R^\# \le 5.19 + 3\bigl[S_* + H_* + (17 - \Delta_*)(2 - \varepsilon_0)\bigr]
+  \]
+  (in particular, whenever at most $3$ shared facet-normal lines occur, counted with pair multiplicity); or (ii) $S_* + (17 - \Delta_*)(2 - \varepsilon_0) + 1.5\varepsilon_0 \ge 8.49$ (with arbitrary additional bodies at distance at least $8$ from $\mathcal{C}$ permitted).
+\end{enumerate}
+\end{theorem}
+
+\begin{remark}[Scope and Open Problem]\label{rem:scope}
+Part~(2), the global upper density bound $18/19$ for congruent regular octahedra in arbitrary orientations, remains \emph{open}. Theorem~\ref{thm:rot} establishes local compensation only under the stated finite neighbourhood bounds, leaving open assigned-tie clusters with $k \ge 8$ not satisfying the general inequality of Theorem~\ref{thm:rot}(a), the $18$-body $m = k = 9$ configurations failing both criteria of Theorem~\ref{thm:rot}(c), $m = k = 9$ clusters with additional bodies at distance at least $8$ from $\mathcal{C}$ failing criterion~(ii) of Theorem~\ref{thm:rot}(c), and general dense arbitrarily oriented clusters with $m + k \ge 19$.
+\end{remark}
+
+\section{Part 3: The Discrete Obstruction}\label{sec:part3}
+
+The proof of Theorem~\ref{thm:main}(3) is entirely elementary and independent of Parts~(1) and~(2).
+
+\begin{proof}[Proof of Theorem~\ref{thm:main}(3)]
+Let $e_1 = (1, 0, 0) \in \mathbb{Z}^3$, and define the double ball
+\[
+  B_{\mathrm{disc}} = \{u \in \mathbb{Z}^3 : \|u\|_1 \le 2\} \cup \{u \in \mathbb{Z}^3 : \|u - e_1\|_1 \le 2\}.
+\]
+Its slices at fixed first coordinate $t \in \mathbb{Z}$ are planar $\ell_1$ balls of radii $0, 1, 2, 2, 1, 0$ for $t = -2, -1, 0, 1, 2, 3$ (and empty otherwise). Since a planar $\ell_1$ ball of radius $r$ contains $1 + 2r(r+1)$ integer lattice points, the slice counts are $1, 5, 13, 13, 5, 1$, giving $|B_{\mathrm{disc}}| = 38$.
+
+By the triangle inequality, any two elements $a, b \in B_{\mathrm{disc}}$ satisfy $\|a - b\|_1 \le 5$: pairs in the same ball have distance at most $4$, and pairs in opposite balls have distance at most $2 + \|e_1\|_1 + 2 = 5$.
+
+Let $\pi : \mathbb{Z}^3 \to \mathbb{Z}^3 / \Lambda$ be the quotient homomorphism, and define $\Phi : B_{\mathrm{disc}} \times S \to \mathbb{Z}^3 / \Lambda$ by $\Phi(a, i) = i + \pi(a)$. Suppose $\Phi(a, i) = \Phi(b, j)$. Choose a lift $w \in \mathbb{Z}^3$ with $\pi(w) = i$, and set $w' = w + a - b$. Then $\pi(w') = i + \pi(a) - \pi(b) = j \in S$, while $\|w' - w\|_1 = \|a - b\|_1 \le 5 < 6$. The separation hypothesis on all distinct lifts mapping into $S$ (including distinct lifts of the same coset when $i = j$) forces $w' = w$, hence $a = b$. Cancellation in $\mathbb{Z}^3 / \Lambda$ then yields $i = j$. Thus $\Phi$ is injective, so $38k = |B_{\mathrm{disc}} \times S| \le |\mathbb{Z}^3 / \Lambda| = D$.
+\end{proof}
+
+The exact same anticode bound is verified in stock Lean~\texttt{v4.37.1} as \texttt{Octahedron.\allowbreak counting\_bound} and \texttt{Octahedron.\allowbreak no\_smaller\_period}, generalized to any surjective homomorphism onto a finite additive commutative group.
+
+\section{Part 1: Translative Packing Density and Local Equality}\label{sec:part1}
+
+Scale the common octahedron to $K = \{x \in \mathbb{R}^3 : \|x\|_1 \le 3\}$ and align the coordinate axes with its body axes. If two centres have $\ell_1$ distance below $6$, their midpoint lies in both interiors; conversely, a point in both interiors implies distance below $6$ by the triangle inequality. Thus disjoint interiors of $p + K$ and $q + K$ hold if and only if $\|p - q\|_1 \ge 6$. All decimals in this section denote exact terminating rational numbers, and $x_+ = \max(0, x)$.
+
+\subsection{Orthant-Face Prisms and Competitors}
+Translate a chosen centre to $0$. Its open interior $\{x : \|x\|_1 < 3\}$ has volume $36$ and lies strictly inside its nearest-neighbour cell. We will allocate at least $2$ additional units of volume inside $\{x : 3 < \|x\|_1 < 9/2\}$.
+
+Inside each of the eight open orthants (\emph{faces}), reflect coordinates so that all three are positive, and restrict to the open simplex-prism subset parameterized by
+\[
+  u = \sum_{i=0}^2 x_i - 3, \qquad b_i = x_i - u, \qquad b_i > 0 \quad (i \in \{0, 1, 2\}), \qquad u > 0.
+\]
+Here $2u = 3 - \sum_{i=0}^2 b_i$, so $0 < u < 3/2$ and $\|x\|_1 = 3 + u < 9/2$. The eight open prisms are pairwise disjoint subsets of $\{3 < \|x\|_1 < 9/2\}$ (each lies inside its open orthant because $x_i = b_i + u > 0$). The map $b \mapsto x$ has eigenvalues $1, 1, -1/2$, hence absolute Jacobian $1/2$. Defining \emph{charge} as $6$ times $b$-volume equals $12$ times ordinary Euclidean volume. A full prism $\{b_i > 0, \sum b_i < 3\}$ has Euclidean volume $9/4$ and charge $27$. Showing that the eight prisms carry total residual charge at least $24$ yields extra volume at least $2$ and clipped cell volume at least $38$.
+
+For any $v \in \mathbb{R}^3$, $\|v\|_1 = \max\bigl(|\sum v_i|, \max_i |2v_i - \sum v_j|\bigr)$. At a prism point $x$, the last three forms equal $2b_i + u - 3$ and have absolute values strictly less than $3 - u$ (since $0 < b_i < 3 - 2u$). If a second centre $p \in X \setminus \{0\}$ ties or beats $0$ at $x$, then $\|p - x\|_1 \le 3 + u$, so the last three forms of $p$ have absolute values strictly less than $6$, and its first form lies in $[0, 6 + 2u]$, hence in $[6, 6 + 2u]$ by $\|p\|_1 \ge 6$. Write
+\[
+  \sum_{i=0}^2 p_i = 6 + 2E, \qquad s_i = p_i - E \qquad (i \in \{0, 1, 2\}).
+\]
+Then $0 \le E < 3/2$, $0 < s_i < 6$, and $\sum_i s_i = 6 - E$; in particular $p_i = s_i + E > 0$, so $p$ belongs to this same open orthant. Take all such centres as \emph{competitor rows} on the face. The last three forms at $p$ are $2s_i - 6$, so imposing $\|p - x\|_1 \le 3 + u$ in all four forms yields the exact region removed by $p$ (including ties):
+\begin{equation}\label{eq:cut-region}
+  u \ge E, \qquad s_i - 3 - u \le b_i \le s_i \quad (i \in \{0, 1, 2\}).
+\end{equation}
+There are finitely many competitors by separation. Write $C$ for the remaining charge of this face prism after removing~\eqref{eq:cut-region} for all competitors.
+
+Any two competitor rows on one face have first forms differing by less than $3$, so they differ by at least $3$ in some $s$-coordinate. A \emph{primary} row has all $s_i \le 3$; there is at most one. Denote its excess parameter by $\delta = E$ and its deficits by $d_i = 3 - s_i \in [0, 3)$, so $\sum_i d_i = 3 + \delta$. Any other row has exactly one coordinate exceeding $3$; call it \emph{long} at index $i$, with long coordinate $s_i = 3 + S_i$ ($S_i > 0$ strictly). There is at most one long row per index $i$, since both short entries lie in $(0, 3)$. Write $q_{ii} = E_i$ for its excess, $q_{ij} = s_j$ ($j \ne i$) for its two short entries, and $h_i = \sum_{j=0}^2 q_{ij} = 3 - S_i$. Comparing separating coordinates gives
+\begin{equation}\label{eq:pair-sep}
+  h_i \le d_i \quad (\text{if a primary exists}), \qquad
+  h_i + q_{ji} \le 3 \;\lor\; h_j + q_{ij} \le 3 \quad (i \ne j).
+\end{equation}
+For the second relation, the only possible separating coordinate between long rows at $i$ and $j$ is $i$ or $j$, and $(3 + S_i) - q_{ji} \ge 3$ is equivalent to $h_i + q_{ji} \le 3$.
+
+\subsection{Prices, Shared Axis Credits, and Edge Dominance}
+A single face can have charge below $3$ (for instance, competitors $(2, 2, 2)$ and $(5, 1/2, 1/2)$ leave charge $9/4$ by~\eqref{eq:Cstar} below). We redistribute surplus using shared credits along the six signed coordinate axes and face-to-face edge transfers.
+
+Put $g = 0.453$, $L = 1.29$, and $M = L + g = 1.743$. On $[0, 3]$, define the nondecreasing functions (extending $F$ by $0$ to negative arguments):
+\begin{align}
+  \phi(v) &= \begin{cases} v^3/4 & v \le 2, \\ 3v - 4 & v \ge 2, \end{cases}
+  & F(a) &= (a - 1)_+^2 (a + 2), \nonumber \\
+  G(b) &= g\min\bigl(1, (b - 1.53)_+ / 0.08\bigr),
+  & \tau_0(b) &= \min(b, 2), \nonumber \\
+  \alpha_0(b) &= 3.2(\tau_0(b) - 1.34), &
+  H(a, b) &= \min(F(a), U(b)), \nonumber \\
+  J(a, b) &= G(b) + H(a, b), & T(e) &= J(e, (3 + e)/2), \label{eq:prices}
+\end{align}
+where $\beta_0(b) = \min\bigl(0.65, 0.54 + 1.1(\tau_0(b) - 1.5)\bigr) + 2.5(\tau_0(b) - 1.61)_+$ and
+\[
+  U(b) = \min\Bigl(L, \max\bigl(0,\; L + 3 - \phi(\tau_0(b)) - (3 - \tau_0(b))^3 + 0.02,\; \min(\alpha_0(b), \beta_0(b))\bigr)\Bigr).
+\]
+Since $3(3 - \tau)^2 - 3\tau^2/4 \ge 0$ on $[0, 2]$, $U$ is nondecreasing, with $U(1.34) = 0$, $T(0.06) = 0$, and $J \le M$.
+
+Define the nonincreasing credit function $P$ by piecewise linear interpolation of Table~\ref{tab:P} on $[0, 0.7]$, except that $P(e) = 1.812 = 4g$ on $[0, 0.01)$, $P(e) = 0.027$ on $[0.7, 0.83)$, and $P(e) = 0$ on $[0.83, \infty)$.
+\begin{table}[ht]
+\centering
+\caption{Knots defining the nonincreasing axis credit function $P$.}\label{tab:P}
+\begin{tabular}{@{}lrrrrrrrr@{}}
+\toprule
+$e$ & $0$ & $0.1$ & $0.2$ & $0.3$ & $0.4$ & $0.5$ & $0.6$ & $0.7$ \\
+\midrule
+$P(e)$ & $1.812$ & $1.32$ & $0.87$ & $0.50$ & $0.25$ & $0.13$ & $0.07$ & $0.027$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+A long row with shorts $r, t$, excess $E$, and long excess $S$ receives credit
+\begin{equation}\label{eq:credit}
+  B = \begin{cases} \min(P(E), 4g - P(S)) & \text{if } \max(r, t) \le 2.17, \\ 0 & \text{otherwise.} \end{cases}
+\end{equation}
+Let $B_{\mathrm{tot}}$ denote the sum of credits $B$ on the face.
+
+\begin{lemma}[Shared Axis Credit Cap]\label{lem:axis}
+Across all eight faces, the sum of $B_{\mathrm{tot}}$ is at most $24g$.
+\end{lemma}
+\begin{proof}
+Expanding $\|p - p'\|_1 \ge 6$ for two centres $p, p'$ with parameters $E, E'$ shows that the sum of coordinate minima $\sum \min(|p_\ell|, |p'_\ell|)$ over all indices $\ell$ where $p_\ell$ and $p'_\ell$ share a sign is at most $3 + E + E'$. Consider two credited rows long on the same signed axis; both have excesses below $0.83$. They cannot lie on adjacent faces (two shared signs): taking minima from different rows exceeds $3 + E + E'$ because one coordinate is long ($3 + S + E$) and the other is positive ($> E'$); taking both minima from one row forces its unshared short entry to satisfy $s \ge 3 - E' > 2.17$, contradicting $\max(r, t) \le 2.17$. Thus at most two credited rows share any signed axis, and they share only the long sign. On that axis, $\min(3 + S + E, 3 + S' + E') \le 3 + E + E'$ forces $S \le E'$ or $S' \le E$. Monotonicity of $P$ gives $B + B' \le P(E) + (4g - P(S')) \le 4g$ (or symmetrically). Summing over the $6$ signed axes yields at most $24g$.
+\end{proof}
+
+Index each edge of a face by the coordinate $i$ reflected to reach the adjacent face, and let $j, k$ be the other two indices. Define the \emph{outgoing demand} $D_i \ge 0$ as the maximum of $0$ and the available terms:
+\begin{itemize}
+  \item $J(d_i - \delta, 3 - \max(d_j, d_k)) - 4\delta$ if a primary exists;
+  \item $\min(J(q_{jk} - E_j, q_{jk}), M - 4E_j)$ if a long row at $j$ exists, and $\min(J(q_{kj} - E_k, q_{kj}), M - 4E_k)$ if a long row at $k$ exists.
+\end{itemize}
+For the \emph{incoming supply} $Z_i$, select any subset (possibly empty) of the local long rows at $j, k$ that satisfy $E < 0.83$ and normal short entry on $i$ at most $2.56$. Put $r = q_{jk}$, $e = E_j$ if the long row at $j$ is selected and $(r, e) = (0, 0)$ otherwise; similarly put $t = q_{kj}$, $f = E_k$ if the long row at $k$ is selected and $(t, f) = (0, 0)$ otherwise. Define $Z_i$ as the \emph{minimum} over all such permitted selections and over the following two alternatives:
+\begin{align}
+  &\max\bigl\{J(3 - r - t, 3 - \max(r, t)),\; \min(T(e), G(3 - t)),\; \min(T(f), G(3 - r)),\; T(\min(e, f))\bigr\}, \label{eq:sup1} \\
+  &\max\bigl\{J(d_j - r, d_j),\; J(d_k - t, d_k),\; M - 4d_i,\; T(\delta)\bigr\} \qquad \text{(available if a primary exists).} \label{eq:sup2}
+\end{align}
+Note that selecting the empty subset sets $r = t = e = f = 0$, making~\eqref{eq:sup1} equal to $J(3, 3) = M$ (never $0$).
+
+\begin{lemma}[Edge Supply Dominates Opposing Demand]\label{lem:edge}
+Across every edge $i$ joining two adjacent faces, the local supply $Z_i$ is at least the opposing face's demand $D'_i$.
+\end{lemma}
+\begin{proof}
+Every positive opposing demand has excess $\eta < M/4 = 0.43575$. First suppose the demand comes from an opposing primary with deficits $a_i, a_j, a_k$. A selected local long row at $j$ (with $e < 0.83$ and normal short $q_{ji} \le 2.56$) forces $a_j \ge r$ unless $a_i \le e$: indeed, on the shared coordinates $j, k$, taking both minima from the local row would require $q_{ji} \ge 3 - \eta > 2.56$ (impossible); taking both from the opposing primary forces $a_i \le e$; taking the long $j$-coordinate locally and $k$ across exceeds $3 + e + \eta$; the sole remaining order gives $a_j \ge r$. Symmetrically $a_k \ge t$ unless $a_i \le f$, and both implications hold trivially when a row is unselected ($r = 0$ or $t = 0$).
+
+If $a_j \ge r$ and $a_k \ge t$, then $a_i - \eta = 3 - a_j - a_k \le 3 - r - t$ and $3 - \max(a_j, a_k) \le 3 - \max(r, t)$, so the first term of~\eqref{eq:sup1} dominates $D'_i$. If $a_i \le e$, then $a_i - \eta < 1$ so the $H$ term of $D'_i$ vanishes, while $3 - \max(a_j, a_k) \le (3 + a_i - \eta)/2 \le (3 + e)/2$, so $D'_i \le T(e)$; if in addition $a_k \ge t$ then $D'_i \le G(3 - t)$, matching $\min(T(e), G(3 - t))$. The case $a_i \le f$ is symmetric, and if both $a_i \le e$ and $a_i \le f$ hold then $D'_i \le T(\min(e, f))$. Thus~\eqref{eq:sup1} dominates $D'_i$. For~\eqref{eq:sup2}, if $a_i \le \delta$ or $d_i \le \eta$ then $T(\delta)$ or $M - 4d_i$ dominates $D'_i$. Otherwise the shared minima of the two primaries come from opposite sides, giving (up to swapping $j, k$) $d_j + a_k \ge 3$, hence $d_j \ge a_i + a_j - \eta \ge 3 - \max(a_j, a_k)$. For the $H$ term we only need $a_i - \eta > 1$, where $a_i > e$ so $a_j \ge r$ holds and hence $d_j - r \ge a_i - \eta$. Thus~\eqref{eq:sup2} dominates $D'_i$.
+
+Now suppose the opposing demand comes from a long row at $j$ projecting $w > 1.34$ along $k$ with excess $\eta < 0.43575$. Against a local primary, both minima local force $d_i \le \eta$ (covered by $M - 4d_i$), both across force $w \le \delta$ since the unshared short there is at least $3 - \delta$ (covered by $T(\delta)$), and the only possible mixed order forces $d_j \ge w$. Against a selected local long row at $j$, mixed minima are impossible, both across force $w \le e < 0.83$ (contradicting $w > 1.34$), so both local hold and give $r \le \eta$ (also trivial if unselected); hence $d_j - r \ge w - \eta$ in~\eqref{eq:sup2}, and $r + w \le 3$. Against a selected local long row at $k$, mixed long entries are impossible, mixed shorts give $t + w \le 3$, and one-sided minima give $t \le \eta$ or $w \le f$ (contradicting $w > 1.34$), so $t + w \le 3$ and $r + t + w \le 3 + \eta$. Hence $w \le 3 - \max(r, t)$ and $w - \eta \le 3 - r - t$, so both~\eqref{eq:sup1} and~\eqref{eq:sup2} dominate $D'_i$.
+\end{proof}
+
+Putting $D = \sum_{i=0}^2 D_i$ and $Z = \sum_{i=0}^2 Z_i$, Lemma~\ref{lem:axis} and Lemma~\ref{lem:edge} imply that proving the single-face inequality
+\begin{equation}\label{eq:face-ineq}
+  C + B_{\mathrm{tot}} + D - Z \ge 3 + 3g = 4.359
+\end{equation}
+on every face yields total residual charge at least $8(3 + 3g) - 24g = 24$, hence clipped cell volume at least $38$.
+
+\subsection{Corner Bounds, Primary Regime, Reference Row, and Deletion Rules}
+We establish~\eqref{eq:face-ineq} by combining corner bounds, two analytic neighbourhoods, a reference-row reduction, two deletion rules, and exhaustive integer-interval subdivisions.
+
+\begin{lemma}[Single-Corner Charge Bound]\label{lem:corner}
+On a corner $b_i > 3 - v$ ($0 < v \le 3$) with a long row at $i$ of shorts $r, t$, excess $E$, and $h_i = E + r + t \le v$, set $a = v - r$, $b = v - t$, and $o = a + b - v \ge E$. Removing its upper box $\{u \ge E, b_j \le r, b_k \le t\}$ leaves charge
+\begin{equation}\label{eq:Cstar}
+  C_* = v^3 - (v - 2E)_+^3 + (a - 2E)_+^3 + (b - 2E)_+^3 - (o - 2E)_+^3
+\end{equation}
+(or $C_* = v^3$ if no row is present). Allow both projections $r, t$ in~\eqref{eq:sup2} if $E < 0.83$ and $\max(r, t) \le 2.17$, and use neither otherwise. For each $m \in \{0, 1, 2\}$, deducting $m$ of the two costs $H(v - r, v)$ and $H(v - t, v)$ from $C_* + B$ leaves at least
+\begin{equation}\label{eq:Bm}
+  B_m(v) = \min\bigl\{v^3 - mH(v, v),\; \phi(v) + 4g,\; K_m(v) + 4g - P(3 - v)\bigr\},
+\end{equation}
+where $K_0(v) = v^3/4$, $K_1(v) = \phi(v) + F(v - 1.6)$, and $K_2(v) = \phi(v)$.
+\end{lemma}
+\begin{proof}
+Dropping the cutoff $2E$ in~\eqref{eq:Cstar} leaves $a^3 + b^3 - o^3 \ge v^3/4$ (decreasing $a, b$ to $a + b = v$ only lowers $a^3 + b^3 - o^3$, and then convexity applies). To prove
+\begin{equation}\label{eq:split}
+  a^3 + b^3 - o^3 \ge \phi(v) + H(a, v) + H(b, v),
+\end{equation}
+set $c = \min(v/2, 1)$, $R_0(z) = z^3 - 3c^2 z + 2c^3$, and $I_0(z) = \min(F(z), L)$. Subtracting $\phi(v)$ from the left gives $R_0(a) + R_0(b) + 3c^2 o - o^3$. Both $R_0$ and $R_0 - I_0$ are nonnegative and nondecreasing on $[c, 3]$ by differentiation, and nonnegative on $[0, c]$, proving~\eqref{eq:split} for $o \le \sqrt{3}\,c$. If $o > \sqrt{3}\,c$, then $a, b \ge o > c$, so it suffices that $o^3 - 3c^2 o + 4c^3 \ge 2I_0(o)$; minimizing in $c$ gives $3o^3/4$, which dominates $2I_0(o)$ by monotonicity of $F(o)/o^3$ on $(0, 1.6]$ with $2F(1.6) = 2.592 \le 3.072 = 3(1.6)^3/4$ and $2L = 2.58 \le 3.072$ above $1.6$. For $K_1(v)$ (nontrivial only when $v > 2.6$), fix the charged argument $a$ and decrease $b$ to $v - a$: if $a \le 1.6$, use $a^3 - H(a, v) \ge 3a - 2$ and $v - a \ge v - 1.6 > 1$; if $a \ge 1.6$, the sum of cubes increases from $a = 1.6$ while $H(a, v) \le L \le F(1.6)$. This establishes all three $K_m$ bounds.
+
+When projections are used, first consider credit $P(E)$. For $E \in [0, 0.01)$, $P(E) = 4g$ and~\eqref{eq:split} gives $\phi(v) + 4g + H(a, v) + H(b, v)$ immediately. For $E \in [0.01, 1.5]$, exact integer interval subdivision in \texttt{corner.cpp} ($101{,}169$ nodes, scale $N = 10^5$, sorting $v \ge a \ge b \ge E$ with $a + b \ge v + E$) certifies
+\begin{equation}\label{eq:corner-cert}
+  C_* + P(E) \ge \min\bigl(v^3, \phi(v) + 4g + H(a, v) + H(b, v)\bigr),
+\end{equation}
+yielding the first two branches of~\eqref{eq:Bm} (with strict inequality against the split branch on $[0.01, 0.83)$, where either the loss test proves $C_* + P(E) \ge v^3$ or the direct test certifies a positive integer margin); when~\eqref{eq:credit} caps the credit at $4g - P(S)$, $S \ge 3 - v$ and the $K_m$ bounds yield the third branch. If $\max(r, t) > 2.17$, say $r > 2.17$, then $b = v - t \ge r + E > 2.17$, so $\max(a, b) > 2.17$ and $C_* \ge 2.17^3 > \phi(3) + 4g + 2L$. If $E \ge 0.83$, then $C_* \ge v^3 - (v - 1.66)_+^3$, which equals $v^3$ for $v \le 1.66$ and strictly exceeds $\phi(v) + 4g + 2H(v, v)$ for $v \in (1.66, 3]$ by the one-dimensional interval check in \texttt{primary.cpp}. An absent row costs at most $mH(v, v)$ with zero credit.
+\end{proof}
+
+\textbf{Primary faces in the main regime.} Suppose a primary exists and
+\begin{equation}\label{eq:main-regime}
+  \delta \le 0.05 \qquad \text{or} \qquad \bigl(\delta \le 0.8 \text{ and } \max_i d_i \le 2.17\bigr).
+\end{equation}
+Consider the three primary corners $b_i > s_i$ of lengths $d_i$. Their pairwise intersections have charge $(\delta - d_k)_+^3$ (and triple intersection is empty since $\sum_i (b_i - s_i) = \delta - 2u < \delta$, whereas each pairwise intersection forces $\delta > d_k$), summing to $O = \sum_{i=0}^2 (\delta - d_i)_+^3$. Subtracting $O$ pays for double-counting points in two corners, and subtracting $2O$ more covers all six ordered pairs $(i, j)$ where a long row at $i$ enters the $j$-corner outside the $i$-corner (since $b_i + u \ge S_i \ge s_i$ gives $(s_i - b_i) + (b_j - s_j) + b_k \le 3 - s_i - s_j = \delta - d_k$, each such simplex having charge at most $(\delta - d_k)_+^3$). Disjoint from all three corners, the region $\{0 < u < \tau \le \delta,\ b_i < s_i - u\ \forall i\}$ is untouched by the primary and by every long row's lower cut; integrating $6[(3 - 2u)^2 - \sum_i (d_i - u)^2]$ over $0 < u < \tau$ contributes extra charge at least
+\begin{equation}\label{eq:Atau}
+  A(\tau) = 6\Bigl[\Bigl(9 - \sum_{i=0}^2 d_i^2\Bigr)\tau + (\delta - 3)\tau^2 + \frac{\tau^3}{3}\Bigr] \qquad (0 \le \tau \le \delta).
+\end{equation}
+Because~\eqref{eq:sup2} is a maximum over four terms, at each edge $i$ we must dominate $\max(M - 4d_i, R_i + \text{associated } H\text{-deductions})$, where $R_i = \max(T(\delta), G(\max(d_j, d_k)))$. Equivalently, it suffices to verify~\eqref{eq:face-ineq} for \emph{every} subset of \emph{regular} edges (edges $i$ where we pay $Y_i = R_i$ plus the two associated $H$-deductions at corners $j, k$, while on non-regular edges we pay $Y_i = M - 4d_i$). Letting $m_i \in \{0, 1, 2\}$ count the regular edges other than $i$, verifying~\eqref{eq:prim-cert} for all $8$ subsets of regular edges establishes~\eqref{eq:face-ineq}:
+\begin{equation}\label{eq:prim-cert}
+  \sum_{i=0}^2 \Bigl[B_{m_i}(d_i) + \max\bigl(0, J(d_i - \delta, 3 - \max(d_j, d_k)) - 4\delta\bigr) - Y_i\Bigr] + \max_{0 \le \tau \le \delta} A(\tau) - 3O \ge 3 + 3g.
+\end{equation}
+The exact integer-interval program \texttt{primary.cpp} certifies~\eqref{eq:prim-cert} strictly for all $8$ subsets simultaneously on~\eqref{eq:main-regime} ($56{,}261$ nodes on $\delta \le 0.05$ and $2{,}333$ nodes on $0.05 \le \delta \le 0.8$, $\max d_i \le 2.17$) outside two closed analytic neighbourhoods of sorted deficits $x \ge y \ge z$:
+\begin{itemize}
+  \item \emph{Balanced neighbourhood} ($\delta \le 0.05$, $x \le 1.2$): here $z \ge 0.6$, every $Y_i \le 0$, every $B_{m_i}(d_i) = d_i^3$, each of the three demands contributes at least $g - 4\delta$, $O = 0$, and $A(\delta) \ge 6(9 - 3(1.2)^2 - 0.15)\delta > 12\delta$ for $\delta > 0$. By convexity $\sum d_i^3 \ge 3$, establishing~\eqref{eq:prim-cert} with equality only at $\delta = 0$ and $(x, y, z) = (1, 1, 1)$.
+  \item \emph{Split neighbourhood} ($\delta \le 0.05$, $1.95 \le x \le 2.05$, $0.95 \le y \le 1.05$, $z \le 0.05$): here $x^3 - 2L > \phi(2.05) + 4g$ and $P(3 - x) = 0$, so the three $B$ terms are $\phi(x) + 4g$, $y^3$, $z^3$. The demand from $x$ is at least $M - 4\delta$, and the three $Y_i$ are at most $0, g, M - 4z$. Using $\phi(x) \ge 3x - 4$ and $y^3 \ge 3y - 2$, the main sum exceeds $3 + 3g$ by at least $z - \delta$, while $O \le \delta^3$ and $A(\delta) \ge 6(9 - 2.05^2 - 1.05^2 - 0.05^2 - 0.15)\delta > 21\delta$. Adding $A(\delta) - 3O$ gives strict inequality unless $\delta = z = 0$, $y = 1$, $x = 2$.
+\end{itemize}
+
+\textbf{Remaining faces and strict rectangular exhaustion.} For every face outside~\eqref{eq:main-regime} (including all faces without a primary), we prove~\eqref{eq:face-ineq} \emph{strictly} even after deleting the lower cuts $b_i \ge s_i - 3 - u$ in~\eqref{eq:cut-region}. Write $C'$ for this smaller residual charge. Number present long rows in decreasing order of $h_i$.
+
+When no primary is present and row $0$ (shorts $b = q_{01}, c = q_{02}$, excess $E$, $\alpha = 3 - b - c = S_0 + E$) satisfies
+\begin{equation}\label{eq:ref-dom}
+  E \le 0.06, \quad 0.83 \le b, c \le 2.17, \qquad h_i \le v_i, \quad q_{ik} \le q_{0k} \quad (\{i, k\} = \{1, 2\})
+\end{equation}
+for all other present rows (where $v_1 = 3 - b$, $v_2 = 3 - c$), neither additional row enters the opposite corner, so Lemma~\ref{lem:corner} applies to both corners (overlap $\alpha^3$). Using~\eqref{eq:sup1} with $T(E) = 0$ on edges $1, 2$ and paying $M$ on edge $0$, together with the interior shell $\{0 < u < E,\ b_1 \le b,\ b_2 \le c\}$ (where each additional long row $i \in \{1, 2\}$ removes coordinate area at most the product of its shorts, bounded by $v_i^2/4$, leaving charge per unit depth at least $6[(3 - 2u)^2 - \sum_{i=1,2}((v_i - 2u)^2 + v_i^2/2)] \ge 6[9 - 1.5(v_1^2 + v_2^2)]$), yields the lower bound
+\begin{equation}\label{eq:ref-bound}
+  B_{\mathrm{ref}} - \alpha^3 - M + D_* + \sum_{i=1,2}\bigl[B_1(v_i) - G(v_i)\bigr] + 6E\bigl[9 - 1.5(v_1^2 + v_2^2)\bigr]_+,
+\end{equation}
+where $B_{\mathrm{ref}}$ is the credit~\eqref{eq:credit} of long row $0$ and $D_* = \sum_{w \in \{b, c\}} \max(0, \min(J(w - E, w), M - 4E))$. The interval program \texttt{arc.cpp} ($7{,}147$ nodes) certifies~\eqref{eq:ref-bound} strictly above $3 + 3g$ on $S_0 \le 0.2$, $1.15 \le b, c \le 1.85$. For the near-boundary two-row regime ($S_0, E, E_1 \le 0.05$, $0.95 \le b \le 1.05$, $c \ge 1.9$, both shorts of row $1$ in $[0.9, 1.1]$), condition~\eqref{eq:ref-dom} holds by~\eqref{eq:pair-sep}, corner $2$ has full charge $v_2^3$ with zero supply, corner $1$ yields $\phi(v_1) + 4g$ minus supply $g$, demand from $c$ gives $M - 4E$, and the interior shell (using the actual short bounds $\le 1.1$ of row $1$ and no row $2$) contributes at least $6E(2.9^2 - 2.05^2 - 1.1^2 - 2(1.1)^2) > 3.4E$, leaving margin at least $3(0.95)^2\alpha - 4E + 3.4E > 0$ since $\alpha = S_0 + E > E$ (using $S_0 > 0$).
+
+Away from~\eqref{eq:main-regime} and the two reference regimes above, every box with upper sides $a_i$ and sum cutoff $t$ has charge
+\begin{equation}\label{eq:box-vol}
+  V(a, t) = \sum_{I \subseteq \{0, 1, 2\}} (-1)^{|I|} \Bigl(t - \sum_{i \in I} a_i\Bigr)_+^3,
+\end{equation}
+and inclusion-exclusion over enlarged parameter boxes lower-bounds $C'$. Two strictness-preserving deletion rules reduce row counts inductively (verifying no-primary cases in increasing row count first, then remaining primary cases in increasing row count):
+\begin{enumerate}
+  \item If a primary box lies inside a long box ($E_i \le \delta$ and each short of the long row is at least $\min(s_j, 3 - 2\delta)$), discard the primary and invoke the already-established no-primary strict bound.
+  \item With three long rows, discard one row if its enlarged box minus its intersection with the union of the other two shrunk boxes has charge at most its lower credit $B$.
+\end{enumerate}
+The exact integer-interval program \texttt{real.cpp} (scale $N = 10^5$, signed $64$-bit arithmetic under undefined-behavior traps) covers all eight combinations of long-row count ($0$--$3$) and primary presence outside~\eqref{eq:main-regime} in $8{,}489{,}820$ nodes (Table~\ref{tab:rect}): each box is contracted by row sums, ordering, and~\eqref{eq:pair-sep}, skipped if certainly inside~\eqref{eq:main-regime}, or closed by one of the two deletion rules, the two-row limit, \eqref{eq:ref-bound} (via endpoints or the \texttt{arc.cpp} domain), or direct evaluation of $C' + B_{\mathrm{tot}} + D - Z > 3 + 3g$ using~\eqref{eq:box-vol} and the minimum over certainly eligible supply subsets of~\eqref{eq:sup1}--\eqref{eq:sup2}. An independent $80{,}000$-scale implementation reproduces all eight domains ($8{,}891{,}240$ nodes), and a compressed $20{,}239$-node rectangular certificate is kernel-checked across $84$ pure-\texttt{Init} modules in stock Lean~\texttt{v4.33.1}.
+
+\begin{table}[ht]
+\centering
+\caption{Exact integer-interval verification of the general rectangular search in Part~1 (original $10^5$-scale breakdown by $0, 1, 2, 3$ long rows: $1;\,209;\,577{,}367;\,6{,}604{,}001$ without a primary and $143;\,56{,}721;\,508{,}887;\,742{,}491$ in the remaining primary domain).}\label{tab:rect}
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Domain & Original ($10^5$) & Indep.\ ($80$k) & Compressed Lean \\
+\midrule
+No primary ($0$--$3$ longs) & $7{,}181{,}578$ & $7{,}741{,}016$ & $14{,}614$ \\
+Remaining primary ($0$--$3$ longs) & $1{,}308{,}242$ & $1{,}150{,}224$ & $5{,}625$ \\
+\midrule
+Total & $8{,}489{,}820$ & $8{,}891{,}240$ & $20{,}239$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{proof}[Completion of Theorem~\ref{thm:main}(1)]
+Summing~\eqref{eq:face-ineq} over all eight faces shows that every $p \in X$ receives a measurable disjoint strict region inside $\|x - p\|_1 < 9/2$ of volume at least $38$. For any cube $[-R, R]^3$, every centre whose body meets $[-R, R]^3$ has its entire assigned region inside $[-(R + 15/2), R + 15/2]^3$. Hence the covered volume is at most $36 \cdot (2R + 15)^3 / 38$, and dividing by $(2R)^3$ as $R \to \infty$ gives upper density at most $18/19$.
+
+For $\Lambda_0$, checking all nonzero integer vectors in $[-6, 6]^3$ confirms minimum $\ell_1$ norm $6$, attained by precisely $14$ vectors ($\pm(2, 2, 2)$, six of type $(1, 2, 3)$, and six of type $(4, 1, 1)$), realizing density $36/38 = 18/19$. Scaling any finite-index $\Lambda$ and $k$ cosets of minimum lift separation $6m$ by $1/m$ gives periodic density $36m^3 k / D \le 18/19$, i.e., $D \ge 38m^3 k$.
+
+Finally, equality of the assigned volume forces equality in~\eqref{eq:face-ineq} on every face, full credit $4g$ on all six signed axes, and primary excess $\delta = 0$ with deficits $(1, 1, 1)$ or a permutation of $(2, 1, 0)$. On a length-$1$ corner, any long row with $E < 0.83$ has $S \ge 2$ and credit $P(E)$ strictly exceeding its corner loss $(1 - 2E)_+^3$ (checked across each tenth on $[0, 0.5]$ and vanishing above $0.5$), so no credited long row can occur there. On a length-$2$ corner, $2^3 - 2L > \phi(2) + 4g$ forces a credited long row, and strictness of~\eqref{eq:corner-cert} on $[0.01, 0.83)$ and of~\eqref{eq:split} for $o > 0$ forces $E = o = 0$ and $a = b = 1$, uniquely specifying the long row $(4, 1, 1)$ with credit $4g$. Hence there are exactly two balanced faces and six split faces. Extending the seven face contact choices via \texttt{equality.py} yields precisely the eight signed-permutation images of the $14$-vector $\Lambda_0$ contact star; for any additional centre $p \in \mathbb{R}^3$ at $\ell_1$ distance at least $6$ from $0$ and from all $14$ star points, linear programming over the $2{,}255$ sign patterns of coordinate differences certifies $\|p\|_1 \ge 8$ (sharp at $(8, 0, 0)$).
+\end{proof}
+
+\section{Part 2 Partial Progress: Rotated Local Compensation}\label{sec:part2}
+
+Notation in this section is independent of Section~\ref{sec:part1} and follows Theorem~\ref{thm:rot}. For independently rotated octahedra $O_i = \{x : r_i(x) \le 3\}$ with frames $Q_i \in O(3)$ and Euclidean norms $|\cdot|$, the parallel orthant decomposition breaks down. Instead we apply two closely related radial-clamped divergence fields centred at $p_0 = 0$: a sharp-capped field at cutoff $c_1 = 6.3$ for assigned ties (Theorem~\ref{thm:rot}(a)), and a smooth-clipped field at cutoff $c = 51/8 = 6.375$ for strict cells (Theorem~\ref{thm:rot}(b)--(c)). Throughout, put $h = 1/\sqrt{3}$, $\rho = |x|$, and $\omega = x/\rho$. Note that every neighbour of a site $i \in N_0$ has distance at most $6 < 8$ from $i \in \mathcal{C}$, so $N_i \subset \mathcal{C} \cup \mathcal{K}$ and hence $1 \le d_i \le d_0 + k$ for all $i \in N_0$.
+
+\subsection{Assigned Ties (Theorem~\ref{thm:rot}(a))}
+Set $c_1 = 63/10$ ($c_1^2 = 39.69$), $P(u, \rho) = u\rho^2 + u^2\rho/\sqrt{3} + u^3/9$, and $M_1 = P(1, c_1)$. Define the sharp-capped radial field
+\[
+  G(u, x) = \frac{x}{\rho^3}\min\bigl(M_1, P(u, \rho)\bigr), \qquad
+  u(x) = \min\Bigl(1,\; \bigl(4 - \min_{i \in \mathcal{C} \cup \mathcal{K}} r_i(x)\bigr)_+\Bigr).
+\]
+This field is compactly supported in $\{\min_{i \in \mathcal{C} \cup \mathcal{K}} r_i < 4\}$ and locally Lipschitz off $0$. Since $P_u/\rho^2 = (1 + u/(\sqrt{3}\rho))^2$ and $P_\rho/(\sqrt{3}\rho^2) = P_u/\rho^2 - 1$, on the shell $\{3 < \min_{i \in \mathcal{C} \cup \mathcal{K}} r_i < 4\}$ the negative divergence $W = -\operatorname{div} G(u(x), x)/\sqrt{3}$ equals
+\[
+  W = \begin{cases}
+    1 - (1 - \nu_i \cdot \omega)\bigl(1 + u/(\sqrt{3}\rho)\bigr)^2, & P(u, \rho) < M_1, \\
+    0, & P(u, \rho) \ge M_1
+  \end{cases}
+\]
+almost everywhere, where $\nu_i = h\nabla r_i$ is the outward unit facet normal of a minimizing site $i$; hence $W \le 1$ and $W_+ \le (\nu_i \cdot \omega)_+$. Define the outward body flux $I_i^{(1)} = h \int_{\partial O_i} G(1, x) \cdot n_i\,dA$ (including the inward singular flux at $0$ for $i = 0$) and the single-site outside cost $L_i = \int_{3 < r_i < 4} (-W_i)_+\,dx$ for $i \in \mathcal{K}$. Under any single measurable tie-breaking rule, ties within $\mathcal{C}$ share identical affine gauge gradients almost everywhere and contribute at most the assigned volumes $V_i - 36$ themselves, while outsiders contribute at most $\sum_{i \in \mathcal{K}} (I_i^{(1)} + L_i)$. Cancelling $\sum_{i \in \mathcal{K}} I_i^{(1)}$ yields
+\begin{equation}\label{eq:agg-assigned}
+  X = \sum_{i \in \mathcal{C}} (V_i - 36) \ge I_0^{(1)} + \sum_{i \in N_0} I_i^{(1)} - \sum_{i \in \mathcal{K}} L_i.
+\end{equation}
+
+Because $u = 1$ on every original body $O_i$, the condition $P(1, \rho) < M_1$ holds cleanly for $\rho < c_1$ with \emph{no transition clipping below $c_1$}. By divergence on $O_i$ ($i \in N_0$, where $0 \notin O_i$), writing $Y$ for a uniform point of the radius-$3$ taxicab ball and $v = Q_i^T p_i / |p_i|$,
+\[
+  I_i^{(1)} = 36\,\mathbb{E}\!\left[\left(\frac{2}{\sqrt{3z}} + \frac{1}{3z}\right)\mathbf{1}_{z < 39.69}\right], \qquad z = \bigl||p_i| v + Y\bigr|^2.
+\]
+This integral is nonincreasing in $|p_i| \in [\sqrt{12}, 6]$ since $|p_i| > |Y|$; at $|p_i| = 6$, replacing $2/\sqrt{3}$ by $11547/10000$ and taking the tangent line to the convex integrand at $z = (11/2)^2$ gives the linear lower bound $(33695 - 384z)/100000$ on $[0, 39.69)$. Subdividing the ordered direction octant in \texttt{flux.cpp} (independently reconstructed by \texttt{recount.py}) certifies $I_i^{(1)} \ge 4.07$ uniformly across $721$ direction boxes. From the same $c_1 = 6.3$ sharp-capped field (\texttt{r6-1}), barycentric Jensen cubature ($N = 24$) certifies $I_0^{(1)} \ge 39.3$, and the outside shell check certifies $L_i \le 11.7$ for $|p_i| \in (6, 14)$.
+
+In root coordinates, for each sign $s \in \{\pm 1\}^3$ put $x_j = s_j y_j$, $\sum_j y_j = r = 3 + u$, and define the open test tetrahedron
+\[
+  \mathcal{T}_s = \{x : u > 0,\; y_j > \beta u\ (j = 1, 2, 3)\}, \qquad \beta = \frac{29}{12},
+\]
+whose slice width $\ell = 3 - 25u/4 > 0$ gives $u < 12/25$ and volume $\int_0^{12/25} (\ell^2/2)\,du = 18/25 = 0.72$, with $|x| + r < 6$ throughout so only neighbours in $N_0$ can cut $\mathcal{T}_s$. Separating $O_0$ and $O_i$ by a hyperplane normal $n$ with $\|n\|_\infty = 1$ gives $n \cdot p_i \ge 3(1 + w)$ where $w = \|Q_i^T n\|_\infty \le \sqrt{2 + n_j^2}$ for any $j$; a cut point in $\mathcal{T}_s$ must satisfy
+\begin{equation}\label{eq:sep-cut}
+  \sum_{j=1}^3 (1 - s_j n_j) y_j \le (1 + w) u,
+\end{equation}
+which fails whenever any $s_j n_j \le 0$ since $\beta(1 + |n_j|) \ge 1 + \sqrt{2 + n_j^2} \ge 1 + w$. Hence each neighbour $i \in N_0$ cuts at most one of the eight tetrahedra $\mathcal{T}_s$. Letting $c_i \in [0, 0.72]$ be the volume cut by neighbour $i$ and $\delta_i = 0.72 - c_i \ge 0$, every surviving point lies in the root cell outside $O_0$, giving $\sum_{i \in N_0} c_i \ge 8(0.72) - \varepsilon_0 = 5.76 - \varepsilon_0$. Joining $22$ closed distance intervals $[d_-, d_+]$ across $[3.464, 6]$ (\texttt{exact\_combo.log}) using a nonincreasing lower bound $I_{\mathrm{low}}(d)$ for $I_i^{(1)}$ and a nondecreasing lower bound $b_{\mathrm{low}}(d)$ for $\delta_i = 0.72 - c_i$ certifies $\max(4.07, I_{\mathrm{low}}(d_+)) - 11(0.72 - b_{\mathrm{low}}(d_-)) \ge 4$, hence $I_i^{(1)} \ge 4 + 11c_i$. Substituting into~\eqref{eq:agg-assigned} gives $X \ge 102.66 + 4d_0 - 11\varepsilon_0 - 11.7k$. If $\varepsilon_0 < 2$, then $0.72\,d_0 \ge 5.76 - \varepsilon_0 > 3.76$ forces $d_0 \ge 6$. Using $d_i \le d_0 + k$ yields
+\[
+  V_0 + \sum_{i \in N_0} \frac{(V_i - 38)_+}{d_i} - 38 \ge \frac{102.66 - 13.7k + (d_0 + k - 12)\varepsilon_0}{d_0 + k},
+\]
+whose numerator is at least $102.66 - 13.7k - 2(6 - k)_+ \ge 6.76 > 0$ for every $k \le 7$, proving Theorem~\ref{thm:rot}(a).
+
+\subsection{Strict Cells and Eighteen-Site Refinement (Theorem~\ref{thm:rot}(b)--(c))}
+For strict cells (discarding positive-volume ties), we lower the outside integral from $11.7$ to $10.17$ by switching to the smooth-clipped radial field at $c = 51/8 = 6.375$, with shell upper level $R = 4$ in Part~(b) and $R = 67/16$ in Part~(c). For $3 \le t \le R$, define
+\begin{align*}
+  g(t) &= (R - t)h, & B(\rho) &= \min(1, c/\rho)^2, \\
+  A(t, \rho) &= \frac{\min(\rho + g(t), c)^2}{\rho^2}, &
+  F(t, x) &= \frac{\omega}{\rho^2}\int_0^{g(t)} \min(\rho + s, c)^2\,ds.
+\end{align*}
+At fixed $t$, $\operatorname{div}_x F = A - B$ and $\partial_t F = -h\omega A$. Clamping $\min_{i \in \mathcal{C} \cup \mathcal{K}} r_i(x)$ to $[3, R]$ yields a locally Lipschitz, compactly supported vector field $F(t(x), x)$ off $0$. Wherever $3 < t(x) < R$ and $i$ minimizes $r_i(x)$ with unit facet normal $\nu_i = h\nabla r_i$, the negative divergence of the composite field is
+\[
+  f_i = B - (1 - \nu_i \cdot \omega)A \le 1, \qquad (f_i)_+ \le (\nu_i \cdot \omega)_+.
+\]
+Define
+\[
+  I_i = \int_{O_i} \bigl(A(3, \rho) - B(\rho)\bigr)\,dx + \mathbf{1}_{i=0}\,\frac{4\pi g(3)^3}{3}, \qquad
+  J_i = \int_{3 < r_i < R} (-f_i)_+\,dx,
+\]
+where $g(3) = (R - 3)h$ and the single-site shell integral for $J_i$ uses $t = r_i$. Integrating $\operatorname{div} F$ outside a shrinking ball at $0$ (where $t = 3$ near $0$, so $F(3, x) \sim \omega g(3)^3 / (3\rho^2)$ and the inward boundary flux tends to $-4\pi g(3)^3 / 3$) yields $\sum_{i \in \mathcal{C} \cup \mathcal{K}} I_i = \int_{3 < t(x) < R} f_{i(x)}\,dx$, and cancelling $\sum_{i \in \mathcal{K}} I_i$ gives the aggregate balance
+\begin{equation}\label{eq:agg}
+  X = \sum_{i \in \mathcal{C}} (V_i - 36) \ge I_0 + \sum_{i \in N_0} I_i - T - \sum_{i \in \mathcal{K}} J_i,
+\end{equation}
+where $T$ denotes the integral of $(f_i)_+$ over positive-volume ties whose minimizers all lie in $\mathcal{C}$. Note that smooth clipping removes a transition contribution on $[c - g(3), c]$ from $I_i$ (so $I_i$ is smaller than the sharp-capped flux $I_i^{(1)}$ near $|p_i| = 6$, while $J_i$ drops substantially below $L_i$).
+
+A \emph{shared line} of a pair $\{i, j\} \subset \mathcal{C}$ is an unoriented facet-normal line common to both frames $Q_i, Q_j$ and perpendicular to $p = p_j - p_i$. Positive-volume ties occur only along shared lines, and any pair shares at most two lines (three facet-normal lines span $\mathbb{R}^3$).
+
+\begin{lemma}[Hexagon Gauge and Pair-Tie Bound]\label{lem:pair-tie}
+Let $\{i, j\} \subset \mathcal{C}$ share a facet-normal line of unit direction $\nu \perp p = p_j - p_i$, and let $U, V \subset \nu^\perp$ be the centred horizontal projections of the top faces of the unit octahedra $Q_i(\|y\|_1 \le 1)$ and $Q_j(\|y\|_1 \le 1)$ (equilateral triangles of circumradius $a_0 = \sqrt{2/3}$). Set
+\[
+  H_{ij} = \operatorname{conv}\bigl((U - V) \cup (V - U)\bigr)
+\]
+and let $r_{ij,*} \ge 3$ be the gauge of $p$ in $H_{ij}$. Then $H_{ij}$ is a regular hexagon of inradius at least $\sqrt{3/2}$ and circumradius at most $\sqrt{8/3}$, so $r_{ij,*} \ge |p|\sqrt{3/8}$. Moreover, for any shell upper level $R \in \{4, 67/16\}$:
+\begin{enumerate}
+  \item[\textup{(i)}] Each of the two signs of $\nu$ contributes tie volume at most $(R - r_{ij,*})_+^3 / 6$, giving total single-line pair tie volume at most $(R - r_{ij,*})_+^3 / 3$ (bounded at $R = 4$ by $\frac{1}{3} w_1(|p|)$ where $w_1(D) = \mathbf{1}_{D^2 \ge 13.5}\min(1, (4 - D\sqrt{3/8})_+^3)$).
+  \item[\textup{(ii)}] Comparing against the root gauge $r_0(x) \ge t$ and setting $a_{\nu} = \sqrt{3}|\nu \cdot p_i| = \sqrt{3}|\nu \cdot p_j|$ (well defined since $\nu \perp (p_j - p_i)$) bounds the positive-divergence tie contribution $\int (f_i)_+\,dx$ of this line by
+  \[
+    \frac{1 + (1 - a_{\nu}/R)_+}{6}\,(R - r_{ij,*})_+^3.
+  \]
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+Using reflection and relabelling in $\nu^\perp$, rotate so the vertices of $U$ lie at angles $0^\circ, 120^\circ, 240^\circ$ and those of $V$ at $2\alpha + \{0^\circ, 120^\circ, 240^\circ\}$ with $0^\circ \le \alpha \le 30^\circ$. The six vertex differences with angular step $120^\circ + 2\alpha$ and their negatives form a regular hexagon of radius $2a_0\sin(60^\circ + \alpha)$ at angles $\alpha - 30^\circ + 60^\circ k$, while all remaining differences in $(U - V) \cup (V - U)$ lie on the same six rays with smaller radii $2a_0\sin(60^\circ - \alpha)$ or $2a_0\sin\alpha$; thus $H_{ij}$ is this regular hexagon, with inradius $\sqrt{3}\,a_0\sin(60^\circ + \alpha) \ge \sqrt{3/2}$ and circumradius $\le 2a_0 = \sqrt{8/3}$. Since the horizontal section of the Minkowski difference of the two bodies contains $3H_{ij}$, disjoint interiors force $r_{ij,*} \ge 3$, and $D = |p| \le \sqrt{8/3}\,r_{ij,*}$ yields $r_{ij,*} \ge D\sqrt{3/8}$.
+
+Pick a unit side normal $v$ of $H_{ij}$ attaining $r_{ij,*}$, and put $P = \max_U v \cdot x$, $Q = \max_{-V} v \cdot x$ (equal to $a_0\cos\alpha, a_0\cos(60^\circ - \alpha)$ in some order, with $P^2 - PQ + Q^2 = 1/2$ and $v \cdot p = r_{ij,*}(P + Q)$). At gauge $t \in [r_{ij,*}, R]$, the common top section $tU \cap (p + tV)$ has width at most $w_0 = (t - r_{ij,*})(P + Q)$ along $v$; by similar triangles at depth $y$ from each supporting line, its chord length divided by $\sqrt{3}$ is at most $\min(y/(3P^2 - 1/2), (w_0 - y)/(3Q^2 - 1/2))$, whose integral over $y \in [0, w_0]$ gives area divided by $\sqrt{3}$ at most $(t - r_{ij,*})^2 / 2$. Since plane height advances at rate $1/\sqrt{3}$ in $t$, integrating $t \in [r_{ij,*}, R]$ yields volume at most $(R - r_{ij,*})_+^3 / 6$ for the top sign, and replacing $v \mapsto -v$ (which swaps $P$ and $Q$) yields the identical bound for the opposite sign, proving~(i). For~(ii), on any tie in $\mathcal{C}$ at gauge $t \le R$, the root is a competitor so $t \le r_0(x) \le \sqrt{3}\rho$; on one sign of $\nu$ the radial cosine satisfies $\nu \cdot \omega = (t - a_\nu)/(\sqrt{3}\rho) \le (1 - a_\nu/R)_+$ (and at most $1$ on the opposite sign), giving the factor $(1 + (1 - a_\nu/R)_+)/2$ times $(R - r_{ij,*})_+^3/3$.
+\end{proof}
+
+When a pair shares two facet-normal lines, the two octahedra are parallel and have centre separation $D^2 \ge 18$, with total pair weight $w_2(D) = 2\mathbf{1}_{D^2 \ge 18}(4 - D/\sqrt{2})_+^3$ (three times the two-line tie volume at $R = 4$); for noncentral neighbour pairs $\{i, j\} \subset N_0$, the exact octant-subdivision check \texttt{angles.py} (scale $4096$, using $(f)_+ \le (\nu \cdot \omega)_+$) certifies the sharper cap $\min(1.22, w_2(D))$.
+
+Let $n = m - 1 = d_0$ and $D_i = |p_i|$ for $i \in N_0$. Partition $[\sqrt{12}, 6]$ into six closed radial bands with endpoints
+\[
+  3.464,\quad 3.68,\quad 3.78,\quad 4,\quad 4.25,\quad 5.7,\quad 6
+\]
+(taking either adjacent band at a shared endpoint; note $3.464 < \sqrt{12}$), let $a(i) \in \{1, \dots, 6\}$ index the band of $D_i$, and set $L_{\mathrm{band}} = (12.62, 12.68, 12.75, 13.70, 13.80, 13.57)$. For each $i \in N_0$, let $w_i$ equal $w_1(D_i)$ if $i$ shares one line with $0$, $w_2(D_i)$ if $i$ shares two lines with $0$, and $0$ otherwise, and set
+\[
+  U_n = 11.645 + (9 - n)\begin{cases} 0.21/3 & n \le 9, \\ 0.64/3 & n > 9. \end{cases}
+\]
+
+\begin{lemma}[Zonal Gram-Matrix Tie Bound]\label{lem:gram-tie}
+Let $P_1(u) = u$, $P_2(u) = (3u^2 - 1)/2$, $P_3(u) = (5u^3 - 3u)/2$, and $P_4(u) = (35u^4 - 30u^2 + 3)/8$ be the first four Legendre polynomials. Using the rational vector $A = (2184, 2381, 2693, 4166, 6335, 6352)/10^4$ and the four rational symmetric $6 \times 6$ matrices $B_1, \dots, B_4$ archived in \texttt{kernel.json} (entries in units of $10^{-4}$), \texttt{kernel.py} certifies via exact rational Schur complements that $B_j \succeq 0$, $0.21 \le A_a \le 0.64$, $8A_a + \frac{1}{2}\sum_{j=1}^4 (B_j)_{aa} \le 3(L_{\mathrm{band}, a} - 11.645)$ for all $a \in \{1, \dots, 6\}$, and by subdividing $u \in [-1, 1]$ into intervals of length $2^{-14}$ across all $u \in [-1, 1]$ on each closed band pair (using corner/stationary extrema of $D^2 = D_i^2 + D_k^2 - 2D_i D_k u$ and Lipschitz derivative bounds $\sum_j j(j+1)|(B_j)_{ab}|/2$ on $P_j$), certifies that for every pair of neighbours in bands $a, b$ with unit-direction inner product $u = (p_i \cdot p_k)/(D_i D_k) \in [-1, 1]$ and separation $D = |p_i - p_k|$,
+\[
+  \max\bigl(w_1(D), \min(1.22, w_2(D))\bigr) \le A_a + A_b - \sum_{j=1}^4 (B_j)_{ab} P_j(u).
+\]
+Consequently, for every $n \ge 1$,
+\[
+  T \le \frac{1}{3}\sum_{i \in N_0} w_i + \sum_{i \in N_0} (L_{\mathrm{band}, a(i)} - U_n).
+\]
+\end{lemma}
+\begin{proof}
+For any unit vectors $v_i \in S^2$, each matrix $(P_j(v_i \cdot v_k))_{i,k}$ is positive semidefinite (realized as the Gram matrix of traceless symmetric $j$-tensors $v_i^{\otimes j}$). By the Schur product theorem, each entrywise product $((B_j)_{a(i)a(k)} P_j(v_i \cdot v_k))_{i,k}$ is also positive semidefinite, so its sum over all ordered pairs $(i, k) \in N_0^2$ is nonnegative. Separating diagonal terms $i = k$ (where $P_j(1) = 1$) bounds the sum of $\max(w_1(D_{ik}), \min(1.22, w_2(D_{ik})))$ over unordered neighbour pairs $\{i, k\} \subset N_0$ by $\sum_{i \in N_0} [(n - 1)A_{a(i)} + \frac{1}{2}\sum_{j=1}^4 (B_j)_{a(i)a(i)}]$. Using $0.21 \le A_a \le 0.64$ to shift from $n = 9$ (i.e.\ $n - 1 = 8$) to general $n \ge 1$ bounds this sum by $3\sum_{i \in N_0} (L_{\mathrm{band}, a(i)} - U_n)$. Adding the root-neighbour tie weights $\sum_{i \in N_0} w_i$ and dividing by $3$ proves the lemma.
+\end{proof}
+
+At $c = 51/8, R = 4$, barycentric Jensen cubature ($N = 40$) gives $I_0 \ge 39.32$. On each closed radial band, \texttt{bands.py} joins the degree-$22$ moment series (\texttt{moments.py}) minus the smooth-clipping loss bound $L(z) = \min(0.190, 0.033(z - 33.6)_+)$ (\texttt{tails.cpp}) with half-plane cap estimates (\texttt{core.py}) on closed subintervals to certify $I_i + 14.5\delta_i - w_i/3 \ge L_{\mathrm{band}, a(i)}$, where $\delta_i = 0.72 - c_i \ge 0$ satisfies $\sum_{i \in N_0} \delta_i \le \varepsilon_0 + 0.72(n - 8)$. For outsiders, the shell subdivision \texttt{shell.cpp} ($417{,}849$ nodes, distributional second-derivative bound $-110$) certifies $J_i + g_0(D_i) \le 10.17$, where $g_0(D) = \min(5, 1.1(D - 7)_+)$ and $S_* = \sum_{i \in \mathcal{K}} g_0(|p_i|)$. Substituting Lemma~\ref{lem:gram-tie} and these bounds into~\eqref{eq:agg} yields
+\[
+  X \ge 39.32 + n U_n - 10.44(n - 8) - 14.5\varepsilon_0 - 10.17k + S_*.
+\]
+For any common upper bound $D_* \ge \max_{i \in N_0} d_i$, inequality~\eqref{eq:transfer} follows whenever $X \ge 2n + 2D_* - (D_* - 1)\varepsilon_0$. Taking $D_* = 16$ for $n = 8, k \le 8$ (and $D_* = 14$ at $k = 6$), and $D_* = 17$ for $9 \le n \le 17$ with $n + k \le 17$ (concave in $n$ with minimum margin $0.325$ at $n = 9$), proves Theorem~\ref{thm:rot}(b) for $m \ge 9$.
+
+For $m \le 8$ ($d_0 \le 7$), we prove $\varepsilon_0 \ge 2(8 - d_0) \ge 2$ (hence $(38 - V_0)_+ = 0$) as follows. In each root orthant $s \in \{\pm 1\}^3$, take the larger region
+\[
+  \mathcal{R}_s = \{x : 0 < u < 0.9,\; y_j > \gamma u,\; \rho \le 3.1 - u\}, \qquad \gamma = 1.01, \quad d_{\gamma} = 3\gamma - 1 = 2.03
+\]
+(where $\rho \ge r/\sqrt{3}$ forces $u < 0.87$). Exact trapezoid quadrature in \texttt{sparse.py} certifies $\operatorname{vol}(\mathcal{R}_s) > 2.017$. First we remove cuts from distant sites ($D = |p| > 6$): any such cut in $\mathcal{R}_s$ has $D \le 6.1$ and $z = p - x$ with $r - 0.1 \le n_{\mathrm{u}} \cdot z \le |z| \le r$ ($n_{\mathrm{u}} = p/D$), giving $|n_{\mathrm{u}} - x/\rho|^2 \le (r^2 - (D - \rho)^2)/(D\rho) \le \sqrt{3}/30 < 0.241^2$. Two such unit directions have squared separation at least $(12 - 0.01)/6.1^2 > 0.56^2$, so their disjoint spherical caps of chord radius $0.28$ (area $\pi(0.28)^2$) lie inside the $s$-hemisphere (since $\sqrt{3}(0.241 + 0.28) < 1$), allowing at most $25$ distant cutters per sign. Letting $a$ be the dominant signed body axis of $z$ and $l = r - a \cdot z$, dominance gives $a \cdot z \ge |z|/\sqrt{3}$ so $l < 1.7$, and the inequality $|z|^2 \le (r - l)^2 + l^2$ forces $2l(r - l) \le 0.2r - 0.01$, excluding the larger root and yielding $l < 0.103$; then $(r - l)(1 - n_{\mathrm{u}} \cdot a) \le 0.1$ gives $|n_{\mathrm{u}} - a| < 0.263$ (which fixes $a$ uniquely per distant cutter, since distinct signed axes are at least $\sqrt{2}$ apart) and $s \cdot a \ge 1 - \sqrt{3}(0.241 + 0.263) > 0.12$. The map from $x$ to $l$ and the two transverse coordinates of $z$ has Jacobian $1 + s \cdot a \ge 1.12$ and transverse area at most $2l^2$, so all distant cuts remove at most $25 \cdot (2/3) \cdot 0.103^3 / 1.12 < 1/60$ per sign. Trimming the remaining $> 2.017 - 1/60 > 2$ volume by slicing leaves exact volume $2$ per sign while retaining all of $u \le 3/8$ (whose volume is at most $(9/2)(3/8) < 2$).
+
+Next we show that each neighbour $i \in N_0$ removes total volume at most $2$ across all eight trimmed regions. Sort its separating normal in~\eqref{eq:sep-cut} as $n = (1, x, y)$ ($1 \ge x \ge y \ge 0$), calling the all-positive sign primary.
+\begin{itemize}
+  \item If $w \le 1.02$, inequality~\eqref{eq:sep-cut} forces $s \cdot n > 1$, so only the primary sign and possibly flipping the last sign can be cut (only primary when $y = 1$). Putting $t = (1 - y)/(1 + y)$ and $W_{\gamma} = 9/(2d_{\gamma})$, the free last coordinate $y_3 - \gamma u$ is bounded above by $\gamma u/t$ on the primary and $\gamma t u$ on the secondary. In the full simplex $\{0 < u < 3/d_{\gamma}, y_j > \gamma u\}$ of volume $W_{\gamma}$, bounding one free coordinate by $Lu$ restricts volume to $W_{\gamma} L/(d_{\gamma} + L)$, so the combined cut is at most $W_{\gamma}(\gamma/(\gamma + d_{\gamma} t) + \gamma t/(d_{\gamma} + \gamma t))$, which decreases in $t \in (0, 1]$ and is below $2$ at $t = 1/10$. For $t < 1/10$, the primary misses at least $W_{\gamma} d_{\gamma} t/(\gamma + d_{\gamma} t)$ below height $3t/(\gamma + d_{\gamma} t) < 1/4$ (where $\rho \le 3.1 - u$ holds throughout $u \le 3/8$). Far-cut points ($\rho \ge 3 - u$) satisfy $\sum_{i<j} b_i b_j \le u^2$ for $b_i = y_i - u > 0$; below $u < 1/4$ the largest $b_i$ is at least $5/6$, so the other two sum to at most $u^2 / (5/6) \le 3/40$, giving three corner triangles of total slice density at most $3 \cdot \frac{1}{2}(3/40)^2 < 0.01$ and removing at most $0.03t$ from that missed region. Since $W_{\gamma}(d_{\gamma}/(\gamma + d_{\gamma}/10) - \gamma/d_{\gamma}) > 0.03$, the retained primary miss exceeds the secondary cut.
+  \item If $w \ge 1.02$, flipping two signs is impossible by~\eqref{eq:sep-cut} since $2 + x + y \ge 1 + w$. Using $u < 0.87$ and $\int_0^{0.87} u(3 - d_{\gamma} u)\,du < 0.69$, the three single flips total at most $O = 0.69 \sum_{j=1}^3 (1 + w - \gamma(2 - x - y + 2n_j))_+ / (1 + n_j)$. Setting $G_{\gamma} = (1 + w - \gamma(2 - x - y))_+$, each box of $[0, 1]^2 \times [1.02, 1.74]$ in \texttt{sparse.py} (scale $10^6$, dropping $w > |n|$) closes either via the direct bound $O + W_{\gamma} G_{\gamma}/(d_{\gamma}(1 - y) + G_{\gamma}) \le 2$ or via the projected-cap table of \texttt{core.py}, integrating $((3 - d_{\gamma} u)^2/2 - q r^2)_+$ over $u \le 3/8$ to beat $O + 1/60$.
+\end{itemize}
+Thus at least $16 - 2d_0$ survives in the strict root cell outside $O_0$, completing Theorem~\ref{thm:rot}(b).
+
+For Theorem~\ref{thm:rot}(c) ($m = k = 9$, $\Delta_* = \max_{i \in N_0} d_i$), criterion~(ii) follows immediately from the $R = 4$ bound at $n = 8, k = 9$, namely $X \ge 41.51 - 14.5\varepsilon_0 + S_*$, which permits arbitrary additional bodies at distance at least $8$ from $\mathcal{C}$. For criterion~(i) (exactly $18$ bodies in total, so raising the shell upper level to $R = 67/16$ requires no exclusion of distant competitors), summing over all unordered pairs $\{i, j\} \subset \mathcal{C}$ and all shared unoriented facet-normal lines $\nu \perp (p_j - p_i)$, set $a_{\nu} = \sqrt{3}|\nu \cdot p_i| = \sqrt{3}|\nu \cdot p_j|$ and define
+\begin{equation}\label{eq:BR}
+  B_R^\# = \sum_{\substack{\{i, j\} \subset \mathcal{C} \\ \nu \perp (p_j - p_i)\text{ shared}}} \frac{1 + (1 - a_{\nu}/R)_+}{2}\,(R - r_{ij,*})_+^3.
+\end{equation}
+Define $H_* = \sum_{i \in N_0} b_i$, where $b_i$ is taken from Table~\ref{tab:bonus} (certified on closed intervals by \texttt{bonus.py}, using the larger value at a shared endpoint and replacing $b_i$ by $\max(b_i, 0.83)$ if $i$ shares a line with $0$ and $D_i \le 3.78$).
+\begin{table}[ht]
+\centering
+\caption{Neighbour flux bonuses $b_i$ (scaled by $100$) for Theorem~\ref{thm:rot}(c).}\label{tab:bonus}
+\begin{tabular}{@{}lrrrrrrrr@{}}
+\toprule
+$1000 D_i$ from & 3464 & 3500 & 3550 & 3700 & 3800 & 3900 & 4200 & 4400 \\
+through & 3500 & 3550 & 3700 & 3800 & 3900 & 4200 & 4400 & 4600 \\
+$100\,b_i$ & 27 & 10 & 3 & 14 & 59 & 122 & 165 & 191 \\
+\midrule
+$1000 D_i$ from & 4600 & 4800 & 5500 & 5700 & 5800 & 5900 & 5950 & \\
+through & 4800 & 5500 & 5700 & 5800 & 5900 & 5950 & 6000 & \\
+$100\,b_i$ & 228 & 233 & 136 & 88 & 41 & 17 & 0 & \\
+\bottomrule
+\end{tabular}
+\end{table}
+At $R = 67/16$, Lemma~\ref{lem:pair-tie}(ii) gives $T \le B_R^\#/3$, while the extended checks certify $I_0 \ge 48.97$ (with singular term $4\pi g(3)^3 / 3$ at $g(3) = (19/16)h$), $I_i + 16\delta_i \ge 15.15 + b_i$ (\texttt{wide.py}, \texttt{bonus.py}), and $J_i + g_0(D_i) \le 13.16$ (\texttt{shell.cpp -DEXTENDED}, $319{,}121$ nodes, curvature bound $< 170$). Substituting $48.97 + 8(15.15) - 9(13.16) = 51.73$ into~\eqref{eq:agg} gives $X \ge 51.73 - 16\varepsilon_0 - B_R^\#/3 + S_* + H_*$, yielding criterion~(i) of Theorem~\ref{thm:rot}(c) (satisfied whenever at most three shared lines occur since $3(19/16)^3 < 5.19$).
+
+\section{Computational Verification and Formal Checks}\label{sec:verify}
+
+All finite certificates were replayed from isolated copies with assertions enforced and undefined-behavior traps active (\texttt{-fsanitize=undefined}, \texttt{-fno-sanitize-recover=all}). Note that byte-identical replay verifies deterministic execution of the recorded verifiers, while direct inspection of the source programs establishes correspondence with the analytical formulas of Sections~\ref{sec:part1}--\ref{sec:part2} (in particular, \texttt{flux.cpp} and \texttt{recount.py} implement the sharp-capped $c_1 = 6.3$ flux $I_i^{(1)}$ of Section~\ref{sec:part2}, whereas \texttt{moments.py}, \texttt{tails.cpp}, \texttt{bands.py}, and \texttt{shell.cpp} implement the smooth-clipped $c = 51/8$ field $F(t,x)$):
+\begin{itemize}
+  \item \emph{Checksums and clean-room replays:} Every archived SHA-256 manifest verified ($8/8$ top-level results, $16/16$ parallel sources, $17/17$ strict-cell inputs, $85/85$ compressed rectangular files consisting of $84$ Lean modules plus the index file \texttt{parts}). The translative Part~1 suite ($18$\,s, including \texttt{corner.cpp}, \texttt{primary.cpp}, \texttt{arc.cpp}, \texttt{real.cpp}, the independent $80{,}000$-scale backend, and \texttt{equality.py}), the synthesis Part~2 suite ($57$\,s, including \texttt{shell.cpp} at $417{,}849$ nodes, \texttt{shell.cpp -DEXTENDED} at $319{,}121$ nodes, \texttt{tails.cpp}, \texttt{wide.py}, \texttt{bonus.py}, \texttt{sparse.py}, \texttt{angles.py}, and rational Schur-complement checks in \texttt{kernel.py}), and the assigned-tie suite (\texttt{flux.cpp} on $721$ boxes and $22$ distance intervals) all matched their archived outputs byte-for-byte.
+  \item \emph{Optimization-safe Python checks:} An AST-enforcing runner rewrote every bare \texttt{assert} to an unconditional runtime check under \texttt{python3 -B -O}, passing across all assertion-bearing verification scripts (while \texttt{combine.py} explicitly guards against \texttt{-O} with \texttt{ValueError}).
+  \item \emph{Formal verification scope:} Supporting stock Lean~\texttt{v4.37.1} (\texttt{module} mode, warnings as errors, replayed with \texttt{leanchecker -v} across all $6$ roots) certifies $32$ declarations across $6$ modules (\texttt{Octahedron}, \texttt{Face}, \texttt{Volume}, \texttt{Transfer}, \texttt{StrictTransfer}, and \texttt{Residual} under \texttt{src/Octa/}) using only the standard axioms \texttt{propext}, \texttt{Classical.choice}, and \texttt{Quot.sound}. These cover Part~(3) completely, the signed-face and measure-theoretic density deductions of Part~(1), and the conditional algebraic transfer implications of Theorem~\ref{thm:rot}. Separately, the $84$-module pure-\texttt{Init} compressed rectangular certificate of Part~(1) ($20{,}239$ nodes) is kernel-checked in stock Lean~\texttt{v4.33.1}, and the original $12$-tree witness ($8{,}656{,}730$ nodes) is audited with zero unresolved boxes. The continuous geometric reductions of Sections~\ref{sec:part1}--\ref{sec:part2} and the finite C++/Python interval certificates remain established by the written proofs and replayed scripts rather than inside Lean.
+\end{itemize}
+
+\section*{Acknowledgements and Use of Automated Tools}
+
+Automated reasoning tools and large language models were used to assist with proof search, computational verification, manuscript preparation, and formalization.
+All mathematical definitions, arguments, and statements remain the sole responsibility of the author.
+All finite computations were replayed from isolated copies with exact integer-interval C++ verifiers under undefined-behavior traps and exact rational Python checks (with independent second-backend reconstructions for Part~1's rectangular search and for Part~2's assigned-tie flux partition), and the supporting Lean~4 theorems were checked by the unmodified stock Lean kernel and \texttt{leanchecker}.
+
+\begin{thebibliography}{9}
+
+\bibitem{BetkeHenk2000}
+U.~Betke and M.~Henk,
+\emph{Densest lattice packings of 3-polytopes},
+Comput. Geom. \textbf{16} (2000), no.~3, 157--186.
+
+\bibitem{Dostert2017}
+M.~Dostert, C.~Guzm\'an, F.~M. de Oliveira Filho, and F.~Vallentin,
+\emph{New upper bounds for the density of translative packings of three-dimensional convex bodies with tetrahedral symmetry},
+Discrete Comput. Geom. \textbf{58} (2017), 449--481.
+
+\bibitem{Gravel2011}
+S.~Gravel, V.~Elser, and Y.~Kallus,
+\emph{Upper bound on the packing density of regular tetrahedra and octahedra},
+Discrete Comput. Geom. \textbf{46} (2011), 799--818.
+
+\bibitem{Hilbert1900}
+D.~Hilbert,
+\emph{Mathematische Probleme},
+Nachr. Ges. Wiss. G\"ottingen Math.-Phys. Kl. (1900), 253--297.
+
+\bibitem{Minkowski1904}
+H.~Minkowski,
+\emph{Dichteste gitterf\"ormige Lagerung kongruenter K\"orper},
+Nachr. Ges. Wiss. G\"ottingen Math.-Phys. Kl. (1904), 311--355.
+
+\bibitem{Minkowski1907}
+H.~Minkowski,
+\emph{Diophantische Approximationen},
+B.~G.~Teubner, Leipzig, 1907.
+
+\bibitem{Rogers1951}
+C.~A. Rogers,
+\emph{The closest packing of convex two-dimensional domains},
+Acta Math. \textbf{86} (1951), 309--321; corrigendum \textbf{104} (1960), 305--306.
+
+\bibitem{TorquatoJiao2009}
+S.~Torquato and Y.~Jiao,
+\emph{Dense packings of the Platonic and Archimedean solids},
+Nature \textbf{460} (2009), no.~7257, 876--879.
+
+\end{thebibliography}
+
+\end{document}

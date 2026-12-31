@@ -1,0 +1,36 @@
+{
+  "metadata": {
+    "title": "Translative Packing Density, Discrete Obstructions, and Local Compensation for Regular Octahedra",
+    "upload_type": "publication",
+    "publication_type": "preprint",
+    "publication_date": "2026-12-31",
+    "description": "We settle Parts 1 and 3 of Minkowski's 1904 regular octahedron packing problem and establish local compensation theorems toward Part 2 (leaving the global rotated density problem open). Every translative packing in R^3 with pairwise L1 separation >= 6 has strict local cell volume >= 38 inside ||x - p||_1 < 9/2 and upper cube density <= 18/19 (sharp, with integer corollary D >= 38 m^3 k and exact 8-star equality classification); a 38-point double-ball anticode forces D >= 38k for discrete coset packings; and a divergence-field method proves local compensation under arbitrary rotations for assigned ties with k <= 7 outsiders and for strict cells with m + k <= 17, m <= 8, or m + k = 18 with m >= 10. Verified via exact integer intervals under UBSan, 32 stock Lean v4.37.1 module-mode declarations, and an 84-module pure-Init Lean v4.33.1 compressed rectangular certificate.",
+    "creators": [
+      {
+        "name": "Russell, Alexander J. D.",
+        "orcid": "0009-0005-1759-4460"
+      }
+    ],
+    "access_right": "open",
+    "license": "cc-by-4.0",
+    "version": "1.0.0",
+    "language": "eng",
+    "keywords": [
+      "regular octahedron",
+      "translative packing density",
+      "Minkowski's theorem",
+      "discrete anticode",
+      "interval arithmetic",
+      "Lean 4"
+    ],
+    "notes": "Dual license: CC-BY-4.0 for the manuscript and explanatory text; MIT for original verification code and companion data.",
+    "related_identifiers": [
+      {
+        "identifier": "https://github.com/AlexxRussell/minkowski-1904-octahedra/releases/tag/v1.0.0",
+        "relation": "isSupplementedBy",
+        "resource_type": "software",
+        "scheme": "url"
+      }
+    ]
+  }
+}

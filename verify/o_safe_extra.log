@@ -1,0 +1,25 @@
+O_SAFE_PASS script=kernel.py opt=True modules=1 asserts_enforced=8
+O_SAFE_PASS script=bands.py opt=True modules=4 asserts_enforced=22
+O_SAFE_PASS script=wide.py opt=True modules=3 asserts_enforced=13
+O_SAFE_PASS script=bonus.py opt=True modules=4 asserts_enforced=43
+O_SAFE_PASS script=angles.py opt=True modules=1 asserts_enforced=3
+O_SAFE_PASS script=core.py opt=True modules=2 asserts_enforced=8
+O_SAFE_PASS script=sparse.py opt=True modules=3 asserts_enforced=12
+Traceback (most recent call last):
+  File "./verify/run_o_safe.py", line 171, in <module>
+    raise SystemExit(main())
+                     ~~~~^^
+  File "./verify/run_o_safe.py", line 162, in main
+    exec(code, ns)
+    ~~~~^^^^^^^^^^
+  File "./replay/generic/combine.py", line 42, in <module>
+    if __name__=='__main__':replay()
+                            ~~~~~~^^
+  File "./replay/generic/combine.py", line 15, in replay
+    need(__debug__,'use standard Python for dependency controls')
+    ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "./replay/generic/combine.py", line 7, in need
+    if not test: raise ValueError(note)
+                 ^^^^^^^^^^^^^^^^^^^^^^
+ValueError: use standard Python for dependency controls
+O_SAFE_PASS script=recount.py opt=True modules=1 asserts_enforced=0

@@ -1,0 +1,18 @@
+=== leanchecker -v Octa.Octahedron ===
+replaying Octa.Octahedron
+status 0
+=== leanchecker -v Octa.Face ===
+replaying Octa.Face
+status 0
+=== leanchecker -v Octa.Volume ===
+replaying Octa.Volume
+status 0
+=== leanchecker -v Octa.Transfer ===
+replaying Octa.Transfer
+status 0
+=== leanchecker -v Octa.StrictTransfer ===
+replaying Octa.StrictTransfer
+status 0
+=== leanchecker -v Octa.Residual ===
+replaying Octa.Residual
+status 0
